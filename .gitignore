@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+MUJOCO_LOG.TXT
+# artefactos generados (se regeneran con los scripts)
+data/raw/**/*.npz
+data/dataset.npz
+model/checkpoints/*.pt
+eval/plots/*
+!eval/plots/.gitkeep
+demo/videos/*
+!demo/videos/.gitkeep

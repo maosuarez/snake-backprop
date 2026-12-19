@@ -1,0 +1,115 @@
+<!-- Serpiente modular tipo Lola-OP (KM-RoBoTa): 16 módulos de 1 GDL, L = 6.75 cm,
+     ejes girados 90° entre módulos: articulaciones impares = yaw (Z), pares = pitch (Y).
+     Cada articulación ~ servo Dynamixel AX-12A (≈1.5 N·m, ≈6 rad/s). La cabeza (m0) mira hacia +x.
+     Archivo generado una vez; si cambias N o L, edita también config.yaml. -->
+<mujoco model="lola_op_sim">
+  <compiler angle="radian"/>
+  <option timestep="0.005" integrator="implicitfast" gravity="0 0 -9.81"/>
+
+  <default>
+    <joint damping="0.08" armature="0.01" range="-1.0472 1.0472" limited="true"/>
+    <geom friction="0.6 0.01 0.001" condim="3"/>
+    <position kp="4" forcerange="-1.5 1.5" ctrlrange="-1.0472 1.0472"/>
+    <default class="module">
+      <geom type="box" size="0.0298 0.026 0.026" pos="-0.03375 0 0" mass="0.075" rgba="0.15 0.45 0.85 1"/>
+    </default>
+  </default>
+
+  <visual>
+    <global offwidth="960" offheight="540"/>
+  </visual>
+
+  <asset>
+    <texture name="grid" type="2d" builtin="checker" rgb1="0.92 0.92 0.92" rgb2="0.78 0.78 0.78" width="512" height="512"/>
+    <material name="grid" texture="grid" texrepeat="40 40"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0 0 4" dir="0 0 -1" diffuse="0.8 0.8 0.8"/>
+    <geom name="floor" type="plane" size="30 30 0.1" material="grid"/>
+    <camera name="top" pos="0 0 2.8" xyaxes="1 0 0 0 1 0" mode="trackcom"/>
+    <camera name="side" pos="0 -2.0 1.2" xyaxes="1 0 0 0 0.5 0.87" mode="trackcom"/>
+    <body name="m0" pos="0.0675 0 0.027">
+      <freejoint name="root"/>
+      <geom name="g0" class="module" rgba="0.9 0.3 0.2 1"/>
+      <body name="m1" pos="-0.0675 0 0">
+        <joint name="j1" axis="0 0 1"/>  <!-- n=1 impar, yaw -->
+        <geom name="g1" class="module"/>
+        <body name="m2" pos="-0.0675 0 0">
+          <joint name="j2" axis="0 1 0"/>  <!-- n=2 par, pitch -->
+          <geom name="g2" class="module"/>
+          <body name="m3" pos="-0.0675 0 0">
+            <joint name="j3" axis="0 0 1"/>  <!-- n=3 impar, yaw -->
+            <geom name="g3" class="module"/>
+            <body name="m4" pos="-0.0675 0 0">
+              <joint name="j4" axis="0 1 0"/>  <!-- n=4 par, pitch -->
+              <geom name="g4" class="module"/>
+              <body name="m5" pos="-0.0675 0 0">
+                <joint name="j5" axis="0 0 1"/>  <!-- n=5 impar, yaw -->
+                <geom name="g5" class="module"/>
+                <body name="m6" pos="-0.0675 0 0">
+                  <joint name="j6" axis="0 1 0"/>  <!-- n=6 par, pitch -->
+                  <geom name="g6" class="module"/>
+                  <body name="m7" pos="-0.0675 0 0">
+                    <joint name="j7" axis="0 0 1"/>  <!-- n=7 impar, yaw -->
+                    <geom name="g7" class="module"/>
+                    <body name="m8" pos="-0.0675 0 0">
+                      <joint name="j8" axis="0 1 0"/>  <!-- n=8 par, pitch -->
+                      <geom name="g8" class="module"/>
+                      <body name="m9" pos="-0.0675 0 0">
+                        <joint name="j9" axis="0 0 1"/>  <!-- n=9 impar, yaw -->
+                        <geom name="g9" class="module"/>
+                        <body name="m10" pos="-0.0675 0 0">
+                          <joint name="j10" axis="0 1 0"/>  <!-- n=10 par, pitch -->
+                          <geom name="g10" class="module"/>
+                          <body name="m11" pos="-0.0675 0 0">
+                            <joint name="j11" axis="0 0 1"/>  <!-- n=11 impar, yaw -->
+                            <geom name="g11" class="module"/>
+                            <body name="m12" pos="-0.0675 0 0">
+                              <joint name="j12" axis="0 1 0"/>  <!-- n=12 par, pitch -->
+                              <geom name="g12" class="module"/>
+                              <body name="m13" pos="-0.0675 0 0">
+                                <joint name="j13" axis="0 0 1"/>  <!-- n=13 impar, yaw -->
+                                <geom name="g13" class="module"/>
+                                <body name="m14" pos="-0.0675 0 0">
+                                  <joint name="j14" axis="0 1 0"/>  <!-- n=14 par, pitch -->
+                                  <geom name="g14" class="module"/>
+                                  <body name="m15" pos="-0.0675 0 0">
+                                    <joint name="j15" axis="0 0 1"/>  <!-- n=15 impar, yaw -->
+                                    <geom name="g15" class="module"/>
+                                  </body>
+                                </body>
+                              </body>
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="a1" joint="j1"/>
+    <position name="a2" joint="j2"/>
+    <position name="a3" joint="j3"/>
+    <position name="a4" joint="j4"/>
+    <position name="a5" joint="j5"/>
+    <position name="a6" joint="j6"/>
+    <position name="a7" joint="j7"/>
+    <position name="a8" joint="j8"/>
+    <position name="a9" joint="j9"/>
+    <position name="a10" joint="j10"/>
+    <position name="a11" joint="j11"/>
+    <position name="a12" joint="j12"/>
+    <position name="a13" joint="j13"/>
+    <position name="a14" joint="j14"/>
+    <position name="a15" joint="j15"/>
+  </actuator>
+</mujoco>

@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Explorador de marchas de la serpiente</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f4f6f9; --card: #fff; --ink: #191919; --ink2: #555; --grid: #e7e7e7; --line: #c2c2c2;
+  --control: #767676; --accent: #1b64be; --on-accent: #fff; --soft: #e8f1fc;
+  --c1: #257de0; --c2: #d9541a; --mid: #b9b9b9; --neg: #dc3c3d; --lo: #9dc8f7; --hi: #0e3d7e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0f1114; --card: #191b1f; --ink: #efefef; --ink2: #b4b4b4; --grid: #303338; --line: #4a4d52;
+    --control: #8a8d92; --accent: #84b9f3; --on-accent: #0b0b0b; --soft: #1d2b3d;
+    --c1: #338ced; --c2: #f47230; --mid: #666; --neg: #eb6263; --lo: #1757ac; --hi: #cce3fd;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main, header { max-width: 1320px; margin: auto; padding: 0 24px; }
+header { padding-top: 28px; }
+main { padding-bottom: 48px; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+h2 { font-size: 20px; line-height: 1.3; margin: 0 0 4px; }
+h3 { font-size: 16px; margin: 0; }
+p { margin: 0 0 12px; max-width: 75ch; color: var(--ink2); }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 16px; top: 16px; z-index: 9; padding: 10px 16px; background: var(--card); color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 16px 0 24px; padding: 0; list-style: none; }
+.flow li { background: var(--soft); border-radius: 8px; padding: 8px 14px; }
+.flow .arrow { background: none; padding: 0; font-size: 20px; color: var(--ink2); }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin-bottom: 20px; align-items: start; }
+.card { background: var(--card); border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgb(0 0 0 / .12); min-width: 0; }
+
+label, .lab { font-size: 14px; color: var(--ink2); }
+button, select, input[type=number] {
+  font: inherit; font-size: 15px; min-height: 44px; padding: 8px 14px; border-radius: 8px;
+  border: 1px solid var(--control); background: var(--card); color: var(--ink);
+}
+button { cursor: pointer; }
+button:hover { background: var(--soft); }
+button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.main:hover { text-decoration: underline; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.fields label { display: grid; gap: 4px; }
+.fields select, .fields input { width: 100%; min-width: 0; }
+
+canvas { display: block; width: 100%; }
+#scatter { border-radius: 6px; cursor: crosshair; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; min-height: 28px; font-size: 14px; color: var(--ink2); }
+.ramp { width: 160px; height: 12px; border-radius: 3px; }
+.key { display: inline-block; width: 22px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 6px; }
+.key.dash { border-top-style: dashed; }
+
+.vid { position: relative; aspect-ratio: 640 / 400; border-radius: 8px; overflow: hidden; background: var(--page); }
+video { display: block; width: 100%; height: 100%; }
+#phase { position: absolute; left: 10px; top: 10px; background: #000c; color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 14px; }
+#msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; }
+#words { min-height: 3em; margin: 12px 0 0; font-size: 18px; font-weight: 600; color: var(--ink); }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; }
+th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--grid); }
+thead th { font-size: 14px; font-weight: 400; color: var(--ink2); }
+tbody th { font-weight: 400; }
+th:first-child { text-align: left; }
+
+.slider { padding: 10px 0; border-bottom: 1px solid var(--grid); }
+.slider > div { display: flex; justify-content: space-between; gap: 12px; }
+.slider label { font-size: 16px; color: var(--ink); }
+.slider output { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.slider input { width: 100%; height: 32px; margin: 0; accent-color: var(--accent); }
+.slider p { margin: 0; font-size: 14px; }
+.sticky { position: sticky; top: 16px; }
+#hist { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px 20px; }
+.group { grid-column: 1 / -1; margin-top: 8px; }
+#tip { position: fixed; display: none; z-index: 5; pointer-events: none; white-space: pre-line; max-width: 260px;
+  background: var(--card); color: var(--ink); border: 1px solid var(--control); border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+
+@media (max-width: 900px) {
+  .cols { grid-template-columns: minmax(0, 1fr); }
+  .sticky { position: static; }
+}
+@media (max-width: 560px) {
+  main, header { padding-left: 12px; padding-right: 12px; }
+  .card { padding: 16px; }
+  h1 { font-size: 24px; }
+  #words { min-height: 6em; }
+  #hist h3 { min-height: 3em; }
+  #hist h3.group { min-height: 0; }
+  .fields { grid-template-columns: minmax(0, 1fr); }
+  th, td { padding: 8px 4px; font-size: 14px; }
+  #hist { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#elige">Saltar al contenido</a>
+<header>
+  <h1>¿Con qué estamos entrenando?</h1>
+  <p>Cada <strong>marcha</strong> es una forma de moverse. La red recibe sus 7 parámetros y aprende a predecir cuánto se mueve la serpiente en cada ciclo.</p>
+  <ul class="flow">
+    <li><strong>7 parámetros</strong> de la ecuación</li>
+    <li class="arrow" aria-hidden="true">→</li>
+    <li><strong>MuJoCo</strong> simula el movimiento</li>
+    <li class="arrow" aria-hidden="true">→</li>
+    <li><strong>3 resultados:</strong> avance, lateral y giro</li>
+  </ul>
+</header>
+<main>
+  <div class="cols">
+    <section class="card" id="elige" tabindex="-1" aria-labelledby="t1">
+      <h2 id="t1">1. Elige una marcha</h2>
+      <p>Empieza por un ejemplo o haz clic en un punto del gráfico. Hay <strong id="count">…</strong> marchas.</p>
+      <div class="presets" id="presets" role="group" aria-label="Ejemplos"></div>
+      <div class="fields">
+        <label>Eje horizontal <select id="sx"></select></label>
+        <label>Eje vertical <select id="sy"></select></label>
+        <label>Color <select id="sc"></select></label>
+      </div>
+      <canvas id="scatter" data-h="440" tabindex="0" role="application" aria-label="Gráfico de puntos con todas las marchas" aria-describedby="keys"></canvas>
+      <div class="legend" id="legend"></div>
+      <p id="keys" class="lab">Con teclado: flechas para pasar de un punto a otro, Enter para simularlo.</p>
+      <div id="live" class="sr" aria-live="polite"></div>
+    </section>
+
+    <section class="card" aria-labelledby="title">
+      <h2 id="title">2. Mira cómo se mueve</h2>
+      <p id="which">Elige una marcha para empezar.</p>
+      <div class="vid">
+        <video id="v" loop muted playsinline controls aria-label="Video de la simulación en MuJoCo"></video>
+        <span id="phase" hidden></span>
+        <div id="msg">Cargando…</div>
+      </div>
+      <div class="fields">
+        <label>Número de marcha <input type="number" id="idx" min="0" inputmode="numeric"></label>
+        <label>Cámara <select id="cam"><option value="side">En diagonal</option><option value="top">Desde arriba</option></select></label>
+        <label>Velocidad del video <select id="rate"><option value="1">Normal</option><option value="0.5">Mitad</option><option value="0.25">Un cuarto</option></select></label>
+      </div>
+      <p class="lab">El módulo rojo es la cabeza. El rastro marca el centro del cuerpo: gris mientras arranca, naranja mientras se mide.</p>
+      <p id="words" role="status"></p>
+      <div class="scroll"><table>
+        <caption class="sr">Resultado de la marcha por ciclo</caption>
+        <thead><tr><th scope="col">Resultado por ciclo</th><th scope="col">En los datos</th><th scope="col">Simulado ahora</th><th scope="col">Varía con ruido</th></tr></thead>
+        <tbody id="tab"></tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <div class="cols">
+    <section class="card" aria-labelledby="t3">
+      <h2 id="t3">3. Cambia los parámetros</h2>
+      <p>Muévelos y simula una marcha que no está en los datos.</p>
+      <div id="sliders"></div>
+      <button class="main" id="go" style="margin-top:20px">Simular estos valores</button>
+    </section>
+    <section class="card sticky" aria-labelledby="t4">
+      <h2 id="t4">Lo que se les ordena a los motores</h2>
+      <p>Dos articulaciones vecinas del centro del cuerpo durante dos ciclos. Las demás repiten lo mismo con un retraso.</p>
+      <canvas id="wave" data-h="300" role="img" aria-label="Ángulo ordenado a las articulaciones 7 y 8 en el tiempo"></canvas>
+      <div class="legend">
+        <span><i class="key" style="border-color:var(--c1)"></i>Articulación 7: a los lados</span>
+        <span><i class="key dash" style="border-color:var(--c2)"></i>Articulación 8: arriba y abajo</span>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="t5">
+    <h2 id="t5">4. Cómo se reparten los datos</h2>
+    <p>Cada barra cuenta cuántas marchas hay en ese rango. La línea naranja es la marcha elegida. Donde las barras son bajas, la red tiene pocos ejemplos.</p>
+    <div id="hist"></div>
+  </section>
+</main>
+<div id="tip" aria-hidden="true"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const DEG = 180 / Math.PI, BINS = 24;
+// name: etiqueta, unit: unidad, k: factor de escala, signed: con signo, help: explicación
+const V = [
+  { name: "Curva lateral (O impar)", unit: "°", k: DEG, signed: 1, help: "Curva fija hacia un lado. Hace girar a la serpiente." },
+  { name: "Curva vertical (O par)", unit: "°", k: DEG, signed: 1, help: "Arquea el cuerpo de forma fija hacia arriba o abajo." },
+  { name: "Amplitud lateral (A impar)", unit: "°", k: DEG, help: "Cuánto se dobla a los lados." },
+  { name: "Amplitud vertical (A par)", unit: "°", k: DEG, help: "Cuánto se levanta del suelo." },
+  { name: "Ondas en el cuerpo (1/λ)", unit: "°/módulo", k: DEG, signed: 1, help: "Retraso entre un módulo y el siguiente. En 0 se mueven todos a la vez." },
+  { name: "Velocidad (ω)", unit: "rad/s", k: 1, help: "Qué tan rápido se repite el ciclo." },
+  { name: "Desfase (δ)", unit: "°", k: DEG, signed: 1, help: "Desfase entre la onda lateral y la vertical. Cerca de 90° rueda; cerca de 45° va de lado." },
+  { name: "Avance (dx)", unit: "cm/ciclo", k: 100, signed: 1 },
+  { name: "Lateral (dy)", unit: "cm/ciclo", k: 100, signed: 1 },
+  { name: "Giro (dθ)", unit: "°/ciclo", k: DEG, signed: 1 },
+  { name: "Rapidez", unit: "cm/s", k: 100 },
+];
+let D, N, cols = [], cur = [], sel = -1, focus = -1, req = 0, info = null, px, base;
+
+const fmt = (v, d = 1) => (Math.abs(v) < .5 * 10 ** -d ? 0 : v).toFixed(d).replace("-", "−").replace(".", ",");
+const val = (k, v) => `${fmt(v, V[k].k === 1 ? 2 : 1)} ${V[k].unit}`;
+const axisName = k => `${V[k].name}, ${V[k].unit}`;
+
+// El alto sale de data-h y nunca de canvas.height: ese se reescribe en cada dibujo.
+function fit(c) {
+  const h = +c.dataset.h, w = c.clientWidth, r = devicePixelRatio || 1;
+  c.style.height = h + "px";
+  c.width = Math.round(w * r);
+  c.height = Math.round(h * r);
+  const g = c.getContext("2d");
+  g.setTransform(r, 0, 0, r, 0, 0);
+  g.font = "13px system-ui, sans-serif";
+  return [g, w, h];
+}
+function extent(k) { let a = Infinity, b = -Infinity; for (const v of cols[k]) { if (v < a) a = v; if (v > b) b = v; } return [a, b]; }
+function ticks(a, b, n) {
+  const raw = (b - a) / n, p = 10 ** Math.floor(Math.log10(raw)), s = [1, 2, 5, 10].find(m => m * p >= raw) * p, out = [];
+  for (let t = Math.ceil(a / s) * s; t <= b + 1e-9; t += s) out.push(Math.abs(t) < 1e-9 ? 0 : t);
+  return out;
+}
+const tickText = t => String(+t.toFixed(3)).replace("-", "−").replace(".", ",");
+const rgb = h => { h = h.length === 4 ? "#" + [...h.slice(1)].map(c => c + c).join("") : h; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); };
+function mix(a, b, t) { a = rgb(a); b = rgb(b); return `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * t))})`; }
+function p98(k) { const s = Float32Array.from(cols[k], Math.abs).sort(); return s[Math.floor(.98 * s.length)] || 1; }
+
+// ---- gráfico de puntos: la nube se dibuja una vez y encima solo va la selección
+function drawCloud() {
+  const c = $("scatter"), [g, w, h] = fit(c), i = +$("sx").value, j = +$("sy").value, col = +$("sc").value;
+  let [a, b] = extent(i), [p, q] = extent(j);
+  const mx = (b - a) * .03, my = (q - p) * .03; a -= mx; b += mx; p -= my; q += my;
+  const L = 58, B = 50, R = w - 8, T = 8;
+  const X = v => L + (v - a) / (b - a) * (R - L), Y = v => h - B - (v - p) / (q - p) * (h - B - T);
+  g.lineWidth = 1; g.strokeStyle = css("--grid"); g.fillStyle = css("--ink2"); g.textAlign = "center";
+  for (const t of ticks(a, b, w < 420 ? 4 : 7)) { g.beginPath(); g.moveTo(X(t), T); g.lineTo(X(t), h - B); g.stroke(); g.fillText(tickText(t), X(t), h - B + 18); }
+  g.textAlign = "right";
+  for (const t of ticks(p, q, 6)) { g.beginPath(); g.moveTo(L, Y(t)); g.lineTo(R, Y(t)); g.stroke(); g.fillText(tickText(t), L - 8, Y(t) + 4); }
+  g.textAlign = "center"; g.fillText(axisName(i), (L + R) / 2, h - 8);
+  g.save(); g.translate(14, (T + h - B) / 2); g.rotate(-Math.PI / 2); g.fillText(axisName(j), 0, 0); g.restore();
+  const C = Object.fromEntries(["c1", "mid", "neg", "lo", "hi"].map(n => [n, css("--" + n)])), lim = col < 0 ? 1 : p98(col);
+  px = new Float32Array(2 * N); g.globalAlpha = .5; g.fillStyle = C.c1;
+  for (let k = 0; k < N; k++) {
+    const x = px[2 * k] = X(cols[i][k]), y = px[2 * k + 1] = Y(cols[j][k]);
+    if (col >= 0) {
+      const t = Math.max(-1, Math.min(1, cols[col][k] / lim));
+      g.fillStyle = V[col].signed ? mix(C.mid, t < 0 ? C.neg : C.c1, Math.abs(t)) : mix(C.lo, C.hi, Math.abs(t));
+    }
+    g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+  base = document.createElement("canvas"); base.width = c.width; base.height = c.height; base.getContext("2d").drawImage(c, 0, 0);
+  const s = col >= 0 && V[col].signed;
+  $("legend").innerHTML = col < 0 ? "" : `<span>${V[col].name}:</span><span>${s ? fmt(-lim) : 0}</span><span class="ramp" style="background:linear-gradient(90deg,${s ? [C.neg, C.mid, C.c1] : [C.lo, C.hi]})"></span><span>${fmt(lim)} ${V[col].unit}</span>`;
+  drawMarks();
+}
+function drawMarks() {
+  const g = $("scatter").getContext("2d"), r = devicePixelRatio || 1;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, base.width, base.height); g.drawImage(base, 0, 0); g.setTransform(r, 0, 0, r, 0, 0);
+  if (sel >= 0) { g.beginPath(); g.arc(px[2 * sel], px[2 * sel + 1], 8, 0, 7); g.fillStyle = css("--c2"); g.fill(); g.lineWidth = 2; g.strokeStyle = css("--card"); g.stroke(); }
+  if (focus >= 0 && document.activeElement === $("scatter")) { g.beginPath(); g.arc(px[2 * focus], px[2 * focus + 1], 12, 0, 7); g.lineWidth = 3; g.strokeStyle = css("--ink"); g.stroke(); }
+}
+function nearest(x, y, max = 14, ok = () => true) {
+  let best = -1, d = max * max;
+  for (let k = 0; k < N; k++) { const a = px[2 * k] - x, b = px[2 * k + 1] - y, z = a * a + b * b; if (z < d && ok(a, b)) { d = z; best = k; } }
+  return best;
+}
+const describe = k => `Marcha ${k}\n` + [7, 8, 9].map(j => `${V[j].name}: ${val(j, cols[j][k])}`).join("\n");
+function scatterKey(e) {
+  const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (dir) {
+    e.preventDefault();
+    if (focus < 0) focus = Math.max(sel, 0);
+    // el punto más cercano en esa dirección, al menos a 12 px para no quedarse en el montón
+    const k = nearest(px[2 * focus], px[2 * focus + 1], 1e4, (a, b) => { const f = a * dir[0] + b * dir[1], s = Math.abs(a * dir[1] + b * dir[0]); return f >= 12 && s <= f; });
+    if (k >= 0) focus = k;
+    drawMarks(); $("live").textContent = describe(focus);
+  } else if ((e.key === "Enter" || e.key === " ") && focus >= 0) { e.preventDefault(); pick(focus); }
+}
+function tip(e, text) {
+  const t = $("tip"); if (!text) { t.style.display = "none"; return; }
+  t.textContent = text; t.style.display = "block";
+  t.style.left = Math.max(8, Math.min(e.clientX + 14, innerWidth - t.offsetWidth - 8)) + "px";
+  t.style.top = Math.max(8, Math.min(e.clientY + 14, innerHeight - t.offsetHeight - 8)) + "px";
+}
+
+// ---- onda ordenada a los motores
+function angle(n, t) { const e = n % 2 ? 0 : 1; return (cur[e] + cur[2 + e] * Math.sin(n * cur[4] + cur[5] * t + (e ? cur[6] : 0))) * DEG; }
+function drawWave(hoverX) {
+  const [g, w, h] = fit($("wave")), L = 58, B = 50, T = 8, R = w - 8, end = 4 * Math.PI / cur[5];
+  const X = t => L + t / end * (R - L), Y = v => T + (60 - v) / 120 * (h - B - T);
+  g.strokeStyle = css("--grid"); g.fillStyle = css("--ink2"); g.textAlign = "right";
+  for (const v of [-60, -30, 0, 30, 60]) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(R, Y(v)); g.stroke(); g.fillText(tickText(v), L - 8, Y(v) + 4); }
+  g.textAlign = "center"; for (const t of ticks(0, end, 5)) g.fillText(tickText(t), X(t), h - B + 18);
+  g.fillText("Tiempo, segundos", (L + R) / 2, h - 8);
+  g.save(); g.translate(14, (T + h - B) / 2); g.rotate(-Math.PI / 2); g.fillText("Ángulo, °", 0, 0); g.restore();
+  for (const [n, color, dash] of [[7, "--c1", []], [8, "--c2", [8, 5]]]) {
+    g.strokeStyle = css(color); g.lineWidth = 2.5; g.setLineDash(dash); g.beginPath();
+    for (let k = 0; k <= 200; k++) g.lineTo(X(end * k / 200), Y(angle(n, end * k / 200)));
+    g.stroke();
+  }
+  g.setLineDash([]);
+  if (hoverX == null || hoverX < L || hoverX > R) return "";
+  const t = (hoverX - L) / (R - L) * end;
+  g.lineWidth = 1; g.strokeStyle = css("--ink2"); g.beginPath(); g.moveTo(hoverX, T); g.lineTo(hoverX, h - B); g.stroke();
+  return `${fmt(t, 2)} s\nArticulación 7: ${fmt(angle(7, t))}°\nArticulación 8: ${fmt(angle(8, t))}°`;
+}
+
+// ---- histogramas
+const bins = [];
+function prepareHist() {
+  for (let k = 0; k < 10; k++) {
+    const [a, b] = extent(k), H = new Array(BINS).fill(0);
+    for (const v of cols[k]) H[Math.min(BINS - 1, Math.floor((v - a) / (b - a) * BINS))]++;
+    bins[k] = { a, b, H, max: Math.max(...H) };
+  }
+}
+function drawHist() {
+  for (let k = 0; k < 10; k++) {
+    const { a, b, H, max } = bins[k], [g, w, h] = fit($("h" + k)), T = 18, B = 22, bw = w / BINS, H0 = h - B;
+    g.strokeStyle = css("--grid"); g.beginPath(); g.moveTo(0, T); g.lineTo(w, T); g.moveTo(0, H0); g.lineTo(w, H0); g.stroke();
+    g.fillStyle = css("--ink2"); g.textAlign = "left"; g.fillText(`${max.toLocaleString("es")} marchas`, 0, 12);
+    g.fillStyle = css("--c1");
+    H.forEach((n, i) => { const z = n / max * (H0 - T); g.fillRect(i * bw + 1, H0 - z, bw - 2, z); });
+    const d = info && info.disp, v = k < 7 ? cur[k] * V[k].k : d ? [d.dx, d.dy, d.dtheta][k - 7] * V[k].k : null;
+    if (v != null && v >= a && v <= b) { g.fillStyle = css("--c2"); g.fillRect(Math.min(w - 3, (v - a) / (b - a) * w), T, 3, H0 - T); }
+    g.fillStyle = css("--ink2"); const dec = V[k].k === 1 ? 1 : 0;
+    g.fillText(fmt(a, dec), 0, h - 5); g.textAlign = "right"; g.fillText(fmt(b, dec), w, h - 5);
+  }
+}
+
+// ---- estado y simulación
+function syncSliders() {
+  for (let k = 0; k < 7; k++) { const t = val(k, cur[k] * V[k].k); $("r" + k).value = cur[k]; $("r" + k).setAttribute("aria-valuetext", t); $("o" + k).textContent = t; }
+}
+function drawResult() {
+  const d = info && info.disp, now = d && [d.dx, d.dy, d.dtheta], saved = sel >= 0 && D.Y[sel], sd = sel >= 0 && D.SD[sel];
+  $("tab").innerHTML = [7, 8, 9].map((k, i) => `<tr><th scope="row">${V[k].name}, ${V[k].unit}</th><td>${saved ? fmt(saved[i] * V[k].k) : "–"}</td><td>${now ? fmt(now[i] * V[k].k) : "–"}</td><td>${sd ? "± " + fmt(sd[i === 2 ? 1 : 0] * V[k].k) : "–"}</td></tr>`).join("");
+  if (!d) { $("words").textContent = ""; return; }
+  const x = d.dx * 100, y = d.dy * 100, t = d.dtheta * DEG, parts = [];
+  if (Math.abs(x) >= 1) parts.push(`${x > 0 ? "avanza" : "retrocede"} ${fmt(Math.abs(x), 0)} cm`);
+  if (Math.abs(y) >= 1) parts.push(`se va ${fmt(Math.abs(y), 0)} cm a su ${y > 0 ? "izquierda" : "derecha"}`);
+  if (Math.abs(t) >= 2) parts.push(`gira ${fmt(Math.abs(t), 0)}° a la ${t > 0 ? "izquierda" : "derecha"}`);
+  const list = parts.length > 1 ? parts.slice(0, -1).join(", ") + " y " + parts.at(-1) : parts[0];
+  $("words").textContent = `En cada ciclo ${list || "casi no se mueve"}.` + (info.metrics.self_collision > .5 ? " Atención: choca consigo misma, así que no entraría en los datos." : "");
+}
+function status(text) { $("msg").textContent = text; $("msg").style.display = text ? "grid" : "none"; $("v").style.visibility = text ? "hidden" : ""; $("phase").hidden = !!text; }
+async function run() {
+  const id = ++req, v = $("v"); info = null; v.pause(); drawResult(); drawHist(); status("Simulando en MuJoCo. Tarda unos segundos…");
+  $("which").textContent = sel >= 0 ? `Marcha ${sel} de los datos.` : "Marcha con valores propios."; $("idx").value = sel >= 0 ? sel : "";
+  try {
+    const r = await (await fetch(`/sim?cam=${$("cam").value}&p=${cur.join(",")}`)).json();
+    if (id !== req) return;
+    if (r.error) throw Error(r.error);
+    info = r; drawResult(); drawHist();
+    if (!r.valid) { status("La simulación se volvió inestable. Esta marcha no entraría en los datos."); return; }
+    if (v.src) URL.revokeObjectURL(v.src);
+    v.src = URL.createObjectURL(new Blob([Uint8Array.from(atob(r.video), c => c.charCodeAt(0))], { type: "video/mp4" }));
+    v.defaultPlaybackRate = v.playbackRate = +$("rate").value;
+    status(""); showPhase();
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) v.play().catch(() => {});
+  } catch (e) { if (id === req) status("No se pudo simular: " + e.message); }
+}
+function showPhase() {
+  if (!info) return;
+  const t = $("v").currentTime - info.warmup;
+  $("phase").textContent = t < 0 ? "Arrancando (no se mide)" : `Midiendo: ciclo ${Math.min(2, 1 + Math.floor(t / info.period))} de 2`;
+}
+function press(btn) { for (const b of $("presets").children) b.setAttribute("aria-pressed", b === btn); }
+function show(values, index, btn = null) { sel = focus = index; cur = values.slice(); press(btn); syncSliders(); drawWave(); drawMarks(); run(); }
+const pick = (k, btn) => show(D.X[k], k, btn);
+function onSlider(k, v) {
+  cur[k] = v;
+  for (const [o, a] of [[0, 2], [1, 3]]) { // regla del paper: |O| + |A| <= 60°
+    const M = Math.PI / 3;
+    if (k === o) cur[a] = Math.min(cur[a], M - Math.abs(cur[o]));
+    else if (k === a) { const room = M - cur[a]; cur[o] = Math.max(-room, Math.min(room, cur[o])); }
+  }
+  req++; sel = focus = -1; info = null; press(null); syncSliders(); drawWave(); drawMarks(); drawResult(); drawHist();
+  $("v").pause(); status("Pulsa «Simular estos valores» para ver el movimiento."); $("which").textContent = "Valores cambiados, sin simular."; $("idx").value = "";
+}
+
+(async () => {
+  try { D = await (await fetch("/data.json")).json(); } catch (e) { status("No se pudieron cargar los datos."); return; }
+  N = D.X.length; $("count").textContent = N.toLocaleString("es");
+  cols = V.map((v, k) => Float32Array.from({ length: N }, (_, i) => (k < 7 ? D.X[i][k] : k < 10 ? D.Y[i][k - 7] : D.M[i][0]) * v.k));
+  const options = V.map((v, k) => `<option value="${k}">${v.name}</option>`).join("");
+  $("sx").innerHTML = $("sy").innerHTML = options; $("sc").innerHTML = '<option value="-1">Sin color</option>' + options;
+  $("sx").value = 7; $("sy").value = 8; $("sc").value = -1;
+  for (const s of ["sx", "sy", "sc"]) $(s).onchange = drawCloud;
+
+  $("sliders").innerHTML = V.slice(0, 7).map((v, k) => `<div class="slider"><div><label for="r${k}">${v.name}</label><output id="o${k}" for="r${k}"></output></div><input type="range" id="r${k}" min="${D.low[k]}" max="${D.high[k]}" step="${(D.high[k] - D.low[k]) / 200}" aria-describedby="d${k}"><p id="d${k}">${v.help}</p></div>`).join("");
+  for (let k = 0; k < 7; k++) $("r" + k).oninput = e => onSlider(k, +e.target.value);
+
+  const histCard = k => `<div><h3>${V[k].name}</h3><span class="lab">En ${V[k].unit.replace("°", "grados").replace("/", " por ")}</span><canvas id="h${k}" data-h="130" role="img"></canvas></div>`;
+  $("hist").innerHTML = `<h3 class="group">Parámetros que entran</h3>${[0, 1, 2, 3, 4, 5, 6].map(histCard).join("")}<h3 class="group">Resultados que la red predice</h3>${[7, 8, 9].map(histCard).join("")}`;
+  prepareHist();
+  for (let k = 0; k < 10; k++) {
+    const c = $("h" + k), { a, b, H, max } = bins[k], step = (b - a) / BINS, range = i => `de ${fmt(a + i * step)} a ${fmt(a + (i + 1) * step)} ${V[k].unit}`;
+    c.setAttribute("aria-label", `Histograma de ${V[k].name}: ${fmt(a)} a ${fmt(b)} ${V[k].unit}. Lo más común es ${range(H.indexOf(max))}, con ${max} marchas.`);
+    c.onmousemove = e => { const r = c.getBoundingClientRect(), i = Math.max(0, Math.min(BINS - 1, Math.floor((e.clientX - r.left) / r.width * BINS))); tip(e, `${H[i].toLocaleString("es")} marchas\n${range(i)}`); };
+    c.onmouseleave = () => tip();
+  }
+
+  const s = $("scatter"), at = e => { const r = s.getBoundingClientRect(); return nearest(e.clientX - r.left, e.clientY - r.top); };
+  s.onmousemove = e => { const k = at(e); tip(e, k < 0 ? "" : describe(k)); };
+  s.onmouseleave = () => tip();
+  s.onclick = e => { const k = at(e); if (k >= 0) pick(k); };
+  s.onkeydown = scatterKey; s.onfocus = s.onblur = drawMarks;
+  const w = $("wave");
+  w.onmousemove = e => tip(e, drawWave(e.clientX - w.getBoundingClientRect().left));
+  w.onmouseleave = () => { drawWave(); tip(); };
+
+  const best = f => { let b = 0; for (let k = 1; k < N; k++) if (f(k) > f(b)) b = k; return b; }, P = Math.PI;
+  const presets = [
+    ["De lado (sidewinding)", [0, 0, P / 6, P / 18, P / 6, P, P / 4]],
+    ["Rodando", [0, 0, P / 18, P / 18, 0, P, P / 2]],
+    ["Onda vertical", [0, 0, 0, P / 6, P / 6, P, 0]],
+    ["La que más avanza", () => best(k => D.Y[k][0])],
+    ["La que más va de lado", () => best(k => Math.abs(D.Y[k][1]))],
+    ["La que más gira", () => best(k => Math.abs(D.Y[k][2]))],
+    ["Una al azar", () => Math.floor(Math.random() * N)],
+  ];
+  for (const [name, a] of presets) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = name;
+    b.onclick = () => typeof a === "function" ? pick(a(), b) : show(a, -1, b);
+    $("presets").append(b);
+  }
+  $("go").onclick = () => { run(); $("title").scrollIntoView({ block: "start" }); };
+  $("cam").onchange = run;
+  $("rate").onchange = e => { $("v").defaultPlaybackRate = $("v").playbackRate = +e.target.value; };
+  $("idx").max = N - 1;
+  $("idx").onchange = e => { const k = e.target.valueAsNumber; if (Number.isInteger(k) && k >= 0 && k < N) pick(k); else $("which").textContent = `Escribe un número entre 0 y ${N - 1}.`; };
+  $("v").ontimeupdate = showPhase;
+
+  let width = innerWidth, dpr = devicePixelRatio;
+  const redraw = () => { drawCloud(); drawWave(); drawHist(); };
+  addEventListener("resize", () => { if (innerWidth !== width || devicePixelRatio !== dpr) { width = innerWidth; dpr = devicePixelRatio; redraw(); } });
+  matchMedia("(prefers-color-scheme: dark)").onchange = redraw;
+  cur = presets[0][1].slice(); drawCloud(); $("presets").firstChild.click();
+})();
+</script>
+</body>
+</html>

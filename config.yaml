@@ -1,0 +1,64 @@
+# Configuración central del proyecto. Todo script lee de aquí.
+# Ecuación y rangos según Melo & Paez (ver docs/context.md).
+seed: 0
+
+sim:
+  n_modules: 16          # Lola-OP: 16 módulos de 1 GDL
+  module_length: 0.0675  # m, L del paper (también umbral de colisión)
+  timestep: 0.005        # s, paso de MuJoCo
+  warmup_cycles: 1       # ciclos para salir de la pose recta (no se miden)
+  measure_cycles: 2      # ciclos que se miden; la salida es POR CICLO
+  max_noise: 0.0         # ruido por defecto (eval usa el suyo)
+
+# Vector de la red R^7 (Lissajous: ω_o = ω_e y λ_o = λ_e).
+# Rangos [min, max]; la regla |O| + |A| <= π/3 se aplica aparte (ver contracts/interfaces.py).
+params:
+  off_o:   [-1.0472, 1.0472]   # rad, offset articulaciones impares (yaw)
+  off_e:   [-1.0472, 1.0472]   # rad, offset articulaciones pares (pitch)
+  amp_o:   [0.0, 1.0472]       # rad, amplitud impares, A <= π/3
+  amp_e:   [0.0, 1.0472]       # rad, amplitud pares
+  inv_lam: [-1.0472, 1.0472]   # rad/módulo, 1/λ; |1/λ| <= π/3 (aliasing). Signo = quiralidad
+  omega:   [1.5708, 4.7124]    # rad/s, π/2..3π/2 (AX-12A no repite con ω >= 2π)
+  delta:   [-3.1416, 3.1416]   # rad, desfase entre ondas (π/2 = rolling)
+
+data:
+  n_samples: 20000
+  batch: 1000
+  workers: 6
+  max_offset_frac: 0.5   # fracción de muestras con offset distinto de 0 (giros)
+
+# Una muestra se descarta si incumple cualquiera (ver eval/audit_report.py).
+filter:
+  max_self_contact: 0.01 # fracción del tiempo tocándose a sí misma
+  max_air: 0.20          # fracción del tiempo sin tocar el suelo
+  max_track_rms: 0.15    # rad, error RMS del servo
+  min_head_len: 0.15     # m, por debajo el rumbo no está bien definido
+  max_turn_gap: 0.10     # rad/ciclo, giro que se sale de [-π, π]
+  repeats: 3             # repeticiones con ruido (eval.noise) por marcha
+  max_sd_xy: 0.05        # m/ciclo, desviación entre el original y sus repeticiones
+  max_sd_dtheta: 0.20    # rad/ciclo
+
+train:
+  hidden: [256, 256, 256]
+  epochs: 150
+  batch_size: 256
+  lr: 0.003
+  weight_decay: 0.001
+  val_frac: 0.15
+
+invert:
+  steps: 300
+  lr: 0.03
+  restarts: 64
+  weight_dtheta: 0.1     # peso del error de giro frente al de posición
+  verify_k: 8            # candidatos que se verifican en MuJoCo (0/1 = solo la red)
+
+eval:
+  n_targets: 8           # objetivos a invertir y validar
+  trials: 5              # repeticiones con ruido por gait (repetibilidad)
+  noise: 0.05            # ±5 % en fricción y pequeño ruido en la pose inicial
+
+demo:
+  max_cycles: 15
+  tolerance: 0.15        # m, distancia al centro de masa para dar el objetivo por alcanzado (la serpiente mide ~1.1 m)
+  fps: 30

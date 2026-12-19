@@ -1,0 +1,12 @@
+<!-- Arena de 4 x 4 m con bordes. Incluye la serpiente de sim/snake.xml sin cambiarla.
+     Los lugares con nombre están en sala.yaml. -->
+<mujoco model="sala">
+  <include file="../snake.xml"/>
+  <worldbody>
+    <camera name="sala" pos="0 -3.3 4.6" xyaxes="1 0 0 0 0.82 0.57"/>
+    <geom name="borde_norte" type="box" pos="0 2.03 0.06" size="2.06 0.03 0.06" rgba="0.35 0.35 0.4 1"/>
+    <geom name="borde_sur" type="box" pos="0 -2.03 0.06" size="2.06 0.03 0.06" rgba="0.35 0.35 0.4 1"/>
+    <geom name="borde_este" type="box" pos="2.03 0 0.06" size="0.03 2.06 0.06" rgba="0.35 0.35 0.4 1"/>
+    <geom name="borde_oeste" type="box" pos="-2.03 0 0.06" size="0.03 2.06 0.06" rgba="0.35 0.35 0.4 1"/>
+  </worldbody>
+</mujoco>
