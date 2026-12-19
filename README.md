@@ -1,4 +1,4 @@
-# serpiente-backprop
+# snake-backprop
 
 Red neuronal que aprende cómo se mueve una serpiente modular tipo **Lola-OP** (16 módulos,
 simulada en **MuJoCo**) y, invirtiéndola con **backprop**, calcula los parámetros de la ecuación de
@@ -23,6 +23,8 @@ uv run python -m model.invert --dx 0 --dy 0.25 --check   # parámetros para move
 uv run python -m eval.validate                           # error real en MuJoCo + repetibilidad RTx/RDd
 uv run python -m demo.run_demo --x 1.0 --y 0.8           # "ve a (x, y)" con video
 uv run python -m demo.run_route "ve a la mesa y luego a la puerta"   # recorrido con puntaje en la arena
+uv run python -m demo.run_route mesa silla --segment 1 # recalcula cada 1 m en vez de cada 25 cm (0 = una sola vez)
+uv run python -m demo.run_model mesa puerta silla        # sin MuJoCo: solo lo que la red cree que pasará
 uv run python -m viz.explorer                            # explora el dataset y simula marchas en el navegador
 uv run python -m viz.viewer --sample 100                 # una muestra en el visor 3D de MuJoCo
 uv run pytest -q
@@ -37,9 +39,10 @@ contracts/           firmas y tipos que todas las piezas respetan
 sim/                 snake.xml (MJCF), gait.py (ecuación 1), rollout.py (simulación + métricas),
                      arenas/ (sala.xml y sus lugares en sala.yaml)
 data/                generate.py -> raw/*.npz (todo) y dataset.npz (lo que pasa el filtro)
-model/               forward_net.py, train.py, invert.py, checkpoints/
+model/               forward_net.py, train.py, invert.py, plan.py (tramos de N ciclos), checkpoints/
 eval/                validate.py -> plots/ (loss, paridad, validación)
-demo/                run_demo.py (ve a x, y), run_route.py (lugares con nombre) -> videos/
+demo/                run_demo.py (ve a x, y), run_route.py (lugares con nombre),
+                     run_model.py (sin física) -> videos/
 viz/                 explorer.py (dataset + simulación en el navegador), viewer.py (visor 3D)
 docs/context.md      contexto, papers, reglas de factibilidad
 ```

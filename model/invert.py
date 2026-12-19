@@ -75,46 +75,55 @@ class BackpropInverter:
         """Los k mejores inicios (distintos) según la red, del mejor al peor."""
         t = torch.as_tensor(target.to_array())
         w = torch.tensor([1.0, 1.0, self.w])
-        x = torch.as_tensor(self.ranges.sample(self.rng, self.restarts)).requires_grad_(True)
+        x0 = torch.as_tensor(self.ranges.sample(self.rng, self.restarts))
+        x, pred, loss = self.descend(x0, lambda y: ((y - t) ** 2 * w).sum(-1))
+        return [
+            (GaitParams.from_array(x[i].numpy()), Displacement.from_array(pred[i].numpy()))
+            for i in torch.argsort(loss)[:k].tolist()
+        ]
+
+    def descend(self, x0: torch.Tensor, loss_fn) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Backprop sobre la entrada: baja loss_fn(red(x)) (una por fila) sin salir de lo factible.
+
+        Devuelve (params, desplazamiento por ciclo que predice la red, loss final).
+        """
+        x = x0.clone().requires_grad_(True)
         # el paso se escala por el ancho de cada rango (así todos se mueven parecido)
         scale = self.high - self.low
         opt = torch.optim.Adam([x], lr=self.lr)
         for _ in range(self.steps):
-            loss_each = ((self.net(x) - t) ** 2 * w).sum(-1)
             opt.zero_grad()
-            loss_each.sum().backward()
+            loss_fn(self.net(x)).sum().backward()
             x.grad *= scale
             opt.step()
             with torch.no_grad():
                 self._project(x)
         with torch.no_grad():
             pred = self.net(x)
-            order = torch.argsort(((pred - t) ** 2 * w).sum(-1))[:k].tolist()
-        return [
-            (GaitParams.from_array(x[i].detach().numpy()), Displacement.from_array(pred[i].numpy()))
-            for i in order
-        ]
+            return x.detach(), pred, loss_fn(pred)
 
 
 def invert_verified(
     inv: BackpropInverter, sim, target: Displacement, k: int
-) -> tuple[GaitParams, Displacement, Displacement]:
+) -> tuple[GaitParams, Displacement, Displacement] | None:
     """La red propone k candidatos y MuJoCo elige el que de verdad más se acerca.
 
     La inversión tiende a explotar los errores de la red (encuentra params donde la red se
     equivoca a su favor). Verificar unos pocos candidatos en simulación lo corrige barato.
-    Devuelve (params, predicción de la red, desplazamiento real en MuJoCo).
+    Devuelve (params, predicción de la red, desplazamiento real en MuJoCo), o None si todos los
+    candidatos se chocan consigo mismos o inestabilizan la simulación.
     """
     t = target.to_array()
     w = np.array([1.0, 1.0, inv.w])
     best = None
     for params, pred in inv.candidates(target, max(1, k)):
         r = sim.rollout(params)
-        real = r.disp
-        err = float((((real.to_array() - t) ** 2) * w).sum()) if r.valid else np.inf
+        if not r.valid or r.metrics.self_collision:
+            continue
+        err = float((((r.disp.to_array() - t) ** 2) * w).sum())
         if best is None or err < best[0]:
-            best = (err, params, pred, real)
-    return best[1], best[2], best[3]
+            best = (err, params, pred, r.disp)
+    return best[1:] if best else None
 
 
 def main() -> None:
@@ -132,7 +141,10 @@ def main() -> None:
         from sim.rollout import SnakeSim
 
         sim = SnakeSim(cfg)
-        params, pred, _ = invert_verified(inv, sim, target, cfg["invert"]["verify_k"])
+        found = invert_verified(inv, sim, target, cfg["invert"]["verify_k"])
+        if found is None:
+            raise SystemExit("Sin candidato factible: ninguno pasó la verificación en MuJoCo")
+        params, pred, _ = found
         r = sim.rollout(params)
         print("params   :", params, "\npredicho :", pred)
         print("MuJoCo   :", r.disp, "\nmétricas :", r.metrics)

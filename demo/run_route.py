@@ -1,6 +1,7 @@
 """Recorrido por lugares con nombre dentro de una arena, con puntaje.
 
 Uso:  uv run python -m demo.run_route "ve a la mesa y luego a la puerta" [--no-video]
+      uv run python -m demo.run_route mesa silla --segment 0.5   # planea cada 50 cm
       uv run python -m demo.run_route mesa puerta base --ckpt otra/ruta/forward.pt
 En WSL/servidor:  MUJOCO_GL=egl uv run python -m demo.run_route ...
 Salida en demo/videos/: recorrido.mp4 (si hay OpenGL), recorrido.png y recorrido.json (puntaje).
@@ -12,8 +13,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
-import unicodedata
 from pathlib import Path
 
 import matplotlib
@@ -23,33 +22,12 @@ import matplotlib.pyplot as plt
 import mujoco
 import numpy as np
 
-from common import ROOT, load_config
-from demo.run_demo import OUT, can_render, go_to
+from common import load_config
+from demo.places import ARENAS, parse_route
+from demo.run_demo import OUT, add_noise, add_plan_args, can_render, go_to
 from model.invert import CKPT, BackpropInverter
+from model.plan import SegmentPlanner
 from sim.rollout import SnakeSim
-
-ARENAS = ROOT / "sim" / "arenas"
-FILLER = set(
-    "ve ir anda camina vuelve regresa pasa a al hasta hacia por el la los las y e luego despues "
-    "entonces primero finalmente ultimo de".split()
-)
-
-
-def normalize(s: str) -> str:
-    s = unicodedata.normalize("NFD", s.lower())
-    return "".join(c for c in s if unicodedata.category(c) != "Mn")
-
-
-def parse_route(text: str, places: dict) -> list[str]:
-    """'ve a la mesa y luego a la puerta' -> ['mesa', 'puerta']. Falla si no conoce un lugar."""
-    known = {normalize(p): p for p in places}
-    words = [w for w in re.findall(r"\w+", normalize(text)) if w in known or w not in FILLER]
-    unknown = [w for w in words if w not in known]
-    if unknown or not words:
-        raise ValueError(
-            f"No conozco {unknown or 'ningún lugar ahí'}. Lugares: {', '.join(places)}"
-        )
-    return [known[w] for w in words]
 
 
 class ArenaSim(SnakeSim):
@@ -109,8 +87,11 @@ def main() -> None:
     ap.add_argument("--arena", default="sala")
     ap.add_argument("--ckpt", type=Path, default=CKPT)
     ap.add_argument("--no-video", action="store_true")
+    ap.add_argument("--noise", type=float, default=0.0, help="±fricción que el plan no conoce")
+    cfg = load_config()
+    add_plan_args(ap, cfg)
     a = ap.parse_args()
-    cfg, arena = load_config(), load_config(ARENAS / f"{a.arena}.yaml")
+    arena = load_config(ARENAS / f"{a.arena}.yaml")
     places = arena["places"]
     try:
         route = parse_route(" ".join(a.route), places)
@@ -121,9 +102,10 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
 
     sim = ArenaSim(cfg, arena)
-    inv = BackpropInverter.from_config(cfg, a.ckpt)
-    checker = SnakeSim(cfg)
+    planner = SegmentPlanner(BackpropInverter.from_config(cfg, a.ckpt), cfg)
+    checker = ArenaSim(cfg, arena)
     sim.place_at(places[arena["start"]]["pos"])
+    add_noise(sim, a.noise)
     record = not a.no_video and can_render(sim)
     frames: list = []
     traj: list = [sim.pose()[0]]
@@ -133,10 +115,12 @@ def main() -> None:
         res = go_to(
             sim,
             checker,
-            inv,
+            planner,
             np.array(places[name]["pos"]),
             cfg,
             max_decisions=arena["max_decisions"],
+            segment=a.segment,
+            limit=arena["limit"],
             record=record,
             frames=frames,
             traj=traj,
@@ -150,11 +134,11 @@ def main() -> None:
         "energy": sum(x["energy"] for x in legs),
         "legs": legs,
     }
-    print(f"\n{'lugar':10}{'llegó':>7}{'error m':>9}{'tiempo s':>10}{'energía J':>11}{'pasos':>7}")
+    print(f"\n{'lugar':10}{'llegó':>7}{'error m':>9}{'tiempo s':>10}{'energía J':>11}{'planes':>8}")
     for x in legs:
         print(
             f"{x['place']:10}{'sí' if x['reached'] else 'no':>7}{x['error']:9.2f}"
-            f"{x['time']:10.1f}{x['energy']:11.1f}{x['decisions']:7d}"
+            f"{x['time']:10.1f}{x['energy']:11.1f}{x['decisions']:8d}"
         )
     print(
         f"Llegó a {score['reached']} de {len(route)} en {score['time']:.1f} s simulados "

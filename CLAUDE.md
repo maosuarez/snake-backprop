@@ -17,6 +17,8 @@ uv run python -m model.train              # entrena y guarda eval/plots/loss.png
 uv run python -m model.invert --dx 0 --dy 0.25 --check
 uv run python -m eval.validate            # error real + RTx/RDd
 uv run python -m demo.run_demo --x 1.0 --y 0.8
+uv run python -m demo.run_route mesa puerta silla   # recalcula cada 25 cm (--segment)
+uv run python -m demo.run_model mesa puerta silla   # sin MuJoCo: lo que la red cree
 uv run python -m viz.explorer             # dataset + simulación en el navegador
 uv run python -m viz.viewer --sample 100  # visor 3D de MuJoCo
 uv run pytest -q                          # tests
@@ -36,7 +38,8 @@ uv run ruff check .
 - `sim/`: `snake.xml` (MJCF), `gait.py` (ecuación 1), `rollout.py` (`SnakeSim`).
 - `data/generate.py` → `data/raw/*.npz` (todo) y `data/dataset.npz` (X, Y, M, Q; solo lo que
   pasa el bloque `filter` de `config.yaml`).
-- `model/`: `forward_net.py` (MLP), `train.py`, `invert.py` (`BackpropInverter`).
+- `model/`: `forward_net.py` (MLP), `train.py`, `invert.py` (`BackpropInverter`), `plan.py`
+  (`SegmentPlanner`: una marcha y N ciclos por tramo; no importa MuJoCo).
 - `viz/`: `explorer.py` (servidor local + `explorer.html`) y `viewer.py` (visor 3D). Solo leen datos.
 - `eval/audit_*.py`: auditoría del primer dataset (6000 marchas, en `data/raw/v1/`), origen del filtro.
 - `eval/validate.py` → `eval/plots/`. `demo/run_demo.py` y `demo/run_route.py` → `demo/videos/`.
@@ -48,7 +51,8 @@ uv run ruff check .
 - Todo lo que salga de la simulación es **por ciclo** y en el **marco de la serpiente** (x = hacia
   la cabeza, y = izquierda).
 - Ruff con línea de 100.
-- Datos, checkpoints, gráficas y videos no se versionan (ver `.gitignore`).
+- Datos y videos no se versionan. Sí el checkpoint final (`forward.pt`) y las gráficas de loss y
+  validación (ver `.gitignore`).
 
 ## Qué no cambiar sin avisar a Mao
 - El orden de `PARAM_NAMES` / `DISP_NAMES` (rompe datasets y checkpoints viejos).

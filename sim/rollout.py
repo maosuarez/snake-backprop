@@ -65,6 +65,7 @@ class SnakeSim:
         self._renderer = None
         self._t0 = 0.0
         self._params: GaitParams | None = None
+        self._q0 = np.zeros(self.n_joints)  # referencia al cambiar de marcha
 
     # ---- estado -------------------------------------------------------------
     def reset(self, seed: int | None = None, noise: float = 0.0) -> None:
@@ -81,6 +82,22 @@ class SnakeSim:
         mujoco.mj_forward(m, d)
         self._t0 = 0.0
         self._params = None
+        self._q0 = np.zeros(self.n_joints)
+
+    def get_state(self) -> tuple:
+        """Copia del estado completo: física (con warmstart) y reloj de la onda."""
+        spec = mujoco.mjtState.mjSTATE_INTEGRATION
+        s = np.empty(mujoco.mj_stateSize(self.model, spec))
+        mujoco.mj_getState(self.model, self.data, s, spec)
+        return s, self._t0, self._params, self._q0.copy()
+
+    def set_state(self, state: tuple) -> None:
+        """Restaura un estado de get_state (puede venir de otra SnakeSim con la misma serpiente)."""
+        s, self._t0, self._params, q0 = state
+        self._q0 = q0.copy()
+        mujoco.mj_resetData(self.model, self.data)  # también limpia los avisos de inestabilidad
+        mujoco.mj_setState(self.model, self.data, s, mujoco.mjtState.mjSTATE_INTEGRATION)
+        mujoco.mj_kinematics(self.model, self.data)  # posiciones al día sin tocar el warmstart
 
     def centers(self) -> np.ndarray:
         return self.data.geom_xpos[self.geom_ids]
@@ -120,18 +137,24 @@ class SnakeSim:
 
         La distancia mínima se revisa en cada paso de física. Si se pasa `log`, se llena con
         las series que necesita GaitQuality.
+        Al cambiar de marcha, `ramp` mezcla desde la última referencia hasta la marcha nueva;
+        desde la pose recta es la rampa 0→1 con la que se generó el dataset.
         """
         m, d = self.model, self.data
         if self._params != params:  # al cambiar de marcha reiniciamos el reloj de la onda
             self._t0 = d.time
             self._params = params
+            self._q0 = d.ctrl.copy()
         n_steps = int(round(duration / m.opt.timestep))
         every = max(1, int(round(1.0 / (fps * m.opt.timestep))))
         work = 0.0
         centers = np.empty((n_steps, self.n_joints + 1, 3))
         err2, air, touch = np.zeros(n_steps), np.ones(n_steps, bool), np.zeros(n_steps, bool)
         for k in range(n_steps):
-            d.ctrl[:] = joint_targets(params, d.time - self._t0, self.n_joints, ramp)
+            t = d.time - self._t0
+            d.ctrl[:] = joint_targets(params, t, self.n_joints, ramp)
+            if t < ramp:
+                d.ctrl[:] += (1 - t / ramp) * self._q0
             if log is not None:
                 err2[k] = ((d.qpos[7:] - d.ctrl) ** 2).mean()
             mujoco.mj_step(m, d)

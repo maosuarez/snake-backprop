@@ -54,11 +54,17 @@ invert:
   verify_k: 8            # candidatos que se verifican en MuJoCo (0/1 = solo la red)
 
 eval:
-  n_targets: 8           # objetivos a invertir y validar
+  n_targets: 40          # objetivos: 8 fijos + el resto del conjunto de validación
   trials: 5              # repeticiones con ruido por gait (repetibilidad)
   noise: 0.05            # ±5 % en fricción y pequeño ruido en la pose inicial
 
 demo:
-  max_cycles: 15
+  max_cycles: 15         # planes como máximo por lugar en run_demo
+  segment_length: 0.25   # m que cubre cada plan antes de recalcular (control); 0 = todo el camino
+  step_range: [0.10, 0.25]  # m por ciclo que se le piden a la red (zona con datos)
+  max_segment_cycles: 24 # ciclos por tramo como máximo
+  refine_rounds: 6       # máximo de veces que se corrige la puntería de un plan antes de moverse
+  replan_deviation: 0.10 # m, desvío frente al plan verificado que obliga a replanear
+  energy_weight: 0.0003  # m por J: entre planes parecidos gana el que gasta menos
   tolerance: 0.15        # m, distancia al centro de masa para dar el objetivo por alcanzado (la serpiente mide ~1.1 m)
   fps: 30

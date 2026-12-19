@@ -9,7 +9,12 @@ MUJOCO_LOG.TXT
 data/raw/**/*.npz
 data/dataset.npz
 model/checkpoints/*.pt
+!model/checkpoints/forward.pt
 eval/plots/*
 !eval/plots/.gitkeep
+# entregables: curvas de loss y validación
+!eval/plots/loss.*
+!eval/plots/parity.png
+!eval/plots/validation.*
 demo/videos/*
 !demo/videos/.gitkeep

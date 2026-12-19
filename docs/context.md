@@ -67,6 +67,9 @@ RTx = (x̄ + 3σx) / x̄      x = avance en la dirección esperada
 RDd = d̄ + 3σd             d = desvío lateral a esa dirección
 Repetible si RTx ≤ 1.3 y RDd ≤ 1.3·d̄   (σ < 10 % del valor medido)
 ```
+`eval/validate.py` reporta esa regla (`repetible`) y aparte otra con 1 cm de tolerancia en RDd
+(`repetible_1cm`), porque con desvíos de milímetros la estricta falla por diferencias mínimas.
+
 En simulación las repeticiones se hacen con ruido: fricción ±5 % por geometría, rumbo inicial
 aleatorio y ruido en la pose inicial (`eval/validate.py`).
 
@@ -93,7 +96,13 @@ El paper propone, entre otras: **rapidez traslacional** (v), **orientación del 
    parámetros, con 64 inicios en paralelo y proyección al espacio factible en cada paso.
 4. **Validación** (`eval/validate.py`): los parámetros invertidos vuelven a MuJoCo; error real y
    RTx/RDd.
-5. **Demo** (`demo/run_demo.py`): "ve a (x, y)" en lazo cerrado: cada 2 ciclos se vuelve a invertir.
+5. **Planeación por tramos** (`model/plan.py`): la red elige una marcha y N ciclos que llevan al
+   punto, con backprop a través de la composición en SE(2) (si la marcha gira, los ciclos no se
+   suman). MuJoCo simula cada propuesta completa desde una copia del estado vivo, descarta choques
+   y salidas de la arena, exige que al terminar pueda enderezarse sin chocar, y con el error medido se corrige la puntería antes de moverse.
+6. **Demo** (`demo/run_demo.py`, `demo/run_route.py`): lazo cerrado. Cada 25 cm
+   (`segment_length` o `--segment`) mide dónde quedó la serpiente y vuelve a planear, para no
+   acumular error; también si se desvía del plan más de `replan_deviation`. `demo/run_model.py` muestra lo que la red cree, sin MuJoCo ni verificación.
 
 ## Advertencias
 - **Fricción**: MuJoCo usa fricción isotrópica. La ondulación lateral clásica necesita fricción
@@ -104,8 +113,8 @@ El paper propone, entre otras: **rapidez traslacional** (v), **orientación del 
 - **Zonas caóticas**: con amplitudes grandes en ambas paridades y λ grande el resultado varía
   mucho con pequeñas perturbaciones (el paper lo ve igual: esas marchas no son repetibles). Ahí
   la red se equivoca más; la validación lo muestra con RTx/RDd.
-- **Alcance por ciclo**: la mayoría de marchas mueve ≲ 0.3 m por ciclo; la demo recorta cada paso a
-  0.25 m para quedarse donde hay datos.
+- **Alcance por ciclo**: la mayoría de marchas mueve ≲ 0.3 m por ciclo; la demo pide a la red entre
+  0.10 y 0.25 m por ciclo (`step_range`) para quedarse donde hay datos.
 
 ## Para la demo de 3 minutos (sugerencia)
 1. 20 s: el problema (serpiente modular, ecuación de 7 parámetros, ¿cuáles uso para ir a (x, y)?).
