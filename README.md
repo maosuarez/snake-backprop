@@ -27,6 +27,7 @@ uv run python -m demo.run_route mesa silla --segment 1 # recalcula cada 1 m en v
 uv run python -m demo.run_model mesa puerta silla        # sin MuJoCo: solo lo que la red cree que pasará
 uv run python -m viz.explorer                            # explora el dataset y simula marchas en el navegador
 uv run python -m viz.viewer --sample 100                 # una muestra en el visor 3D de MuJoCo
+uv run python -m web.export                              # actualiza web/data.js; la página es web/index.html
 uv run pytest -q
 ```
 En Linux/WSL sin pantalla, antepón `MUJOCO_GL=egl` a la demo para el video.
@@ -44,6 +45,7 @@ eval/                validate.py -> plots/ (loss, paridad, validación)
 demo/                run_demo.py (ve a x, y), run_route.py (lugares con nombre),
                      run_model.py (sin física) -> videos/
 viz/                 explorer.py (dataset + simulación en el navegador), viewer.py (visor 3D)
+web/                 index.html: presentación que explica la red, se pasa con las flechas (corre los pesos en el navegador)
 docs/context.md      contexto, papers, reglas de factibilidad
 ```
 

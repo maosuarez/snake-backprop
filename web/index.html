@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Presentación: flechas, espacio o AvPág para moverse, F pantalla completa. No necesita internet ni servidor. -->
+<title>La red que mueve la serpiente</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="deck">
+<section class="band hero">
+  <div class="in">
+    <div class="top">
+      <h1>Siete números mueven esta serpiente</h1>
+      <p>Una red neuronal aprendió hacia dónde la lleva cada combinación. Mueve los controles: la red de verdad, con sus pesos entrenados, responde aquí mismo.</p>
+    </div>
+    <canvas id="stage" role="img" aria-label="Serpiente de 16 módulos moviéndose con la marcha elegida"></canvas>
+    <div class="bar">
+      <div class="btns" id="presets"></div>
+      <button id="play" type="button">Pausar</button>
+    </div>
+    <div class="out" id="out" aria-live="polite"></div>
+    <div class="sliders" id="sliders"></div>
+    <p class="small wide" id="note" aria-live="polite"></p>
+  </div>
+</section>
+
+<section class="band big">
+  <div class="in">
+    <h2>La ecuación ya existía. La red aprendió su efecto.</h2>
+    <div class="two">
+      <div>
+        <p>Melo y Paez describen la marcha de un robot serpiente con dos ondas: una para las articulaciones impares, que doblan a los lados, y otra para las pares, que doblan arriba y abajo.</p>
+        <pre><b class="odd">impares</b>  θ = O<sub>o</sub> + A<sub>o</sub>·sin(n/λ + ω·t)
+<b class="even">pares</b>    θ = O<sub>e</sub> + A<sub>e</sub>·sin(n/λ + ω·t + δ)</pre>
+      </div>
+      <div>
+        <p>La ecuación dice qué ángulo lleva cada articulación en cada instante. No dice a dónde llega la serpiente, porque eso depende del contacto con el suelo.</p>
+        <p>Ese hueco lo llena la red. Recibe los siete parámetros y predice, por cada ciclo de la onda, cuánto avanza, cuánto se va de lado y cuánto gira.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band dark">
+  <div class="in">
+    <h2>Los papers decidieron qué marchas podía ver la red</h2>
+    <p class="lead">La red no lleva ninguna regla por dentro. Las condiciones actúan alrededor de ella, en cuatro momentos.</p>
+
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Cuándo actúa</th><th>Condición del paper</th><th>Por qué existe</th><th>Qué cambió en la red</th></tr></thead>
+      <tbody>
+        <tr class="first"><th class="g" rowspan="2">Al definir la entrada</th><td data-l="Condición">Lissajous: ω<sub>o</sub> = ω<sub>e</sub> y λ<sub>o</sub> = λ<sub>e</sub></td><td data-l="Por qué">Las dos ondas viajan juntas y la forma se repite en cada ciclo</td><td data-l="En la red">La entrada baja de 9 parámetros a 7</td></tr>
+        <tr><td data-l="Condición">λ puede ser infinita (rolling)</td><td data-l="Por qué">Todo el cuerpo se dobla igual y rueda</td><td data-l="En la red">Usa 1/λ: el infinito pasa a ser 0, y el signo da el sentido de giro de la onda</td></tr>
+        <tr class="first"><th class="g" rowspan="4">Al generar los datos</th><td data-l="Condición">|O| + |A| ≤ π/3</td><td data-l="Por qué">Ninguna articulación pasa de 60°</td><td data-l="En la red">Solo se entrenó con marchas dentro de ese límite</td></tr>
+        <tr><td data-l="Condición">|1/λ| ≤ π/3</td><td data-l="Por qué">Con menos de 6 módulos por onda, el cuerpo no alcanza a dibujarla</td><td data-l="En la red">Es el rango de la entrada 1/λ</td></tr>
+        <tr><td data-l="Condición">0 &lt; ω &lt; 2π</td><td data-l="Por qué">El servo AX-12A deja de ser repetible desde 2π</td><td data-l="En la red">Entrenamos en una franja más estrecha, de π/2 a 3π/2. El paper usa π</td></tr>
+        <tr><td data-l="Condición">Distancia entre módulos no vecinos ≥ L</td><td data-l="Por qué">La serpiente no puede chocar consigo misma (L = 6.75 cm)</td><td data-l="En la red">Se revisa en cada paso de física; las que chocan salen del dataset</td></tr>
+        <tr class="first"><th class="g" rowspan="1">Al usarla al revés</th><td data-l="Condición">Los mismos límites</td><td data-l="Por qué">El gradiente no sabe qué es un servo y se saldría del rango</td><td data-l="En la red">Después de cada paso, la marcha se devuelve a la zona permitida</td></tr>
+        <tr class="first"><th class="g" rowspan="1">Al evaluarla</th><td data-l="Condición">RTx ≤ 1.3 y RDd ≤ 1.3·d̄</td><td data-l="Por qué">Una marcha sirve si al repetirla llega al mismo sitio</td><td data-l="En la red">Cada marcha propuesta se repite 5 veces con ruido en MuJoCo</td></tr>
+      </tbody>
+    </table></div>
+
+  </div>
+</section>
+
+<section class="band dark">
+  <div class="in">
+    <h2>Cada marcha pasa dos controles: el límite y la simulación</h2>
+    <div class="two">
+      <div>
+        <h3>El límite de 60°, en vivo</h3>
+        <p>Pide una amplitud y un offset cualquiera. Si te sales del triángulo, el proyecto devuelve la marcha al borde. Es la misma regla que se aplica al muestrear y en cada paso del gradiente.</p>
+        <svg id="tri" role="img" aria-label="Zona permitida de amplitud y offset"></svg>
+        <div class="sliders duo">
+          <label for="ta"><span>Amplitud A</span><output id="tav"></output><input id="ta" type="range" min="0" max="85" value="48"></label>
+          <label for="to"><span>Offset O</span><output id="tov"></output><input id="to" type="range" min="-85" max="85" value="44"></label>
+        </div>
+        <p id="trit" aria-live="polite"></p>
+      </div>
+      <div>
+        <h3>De 20&nbsp;000 marchas quedaron 13&nbsp;570</h3>
+        <p>Cumplir los rangos no basta: hay marchas que al simularlas salen mal. Cada una se cuenta en el primer motivo que incumple.</p>
+        <div id="casc"></div>
+        <p class="small">La autocolisión es regla del paper. De la repetibilidad tomamos la idea, pero el umbral es nuestro (5 cm y 0.20 rad entre repeticiones). Los demás filtros también son nuestros: quitan simulaciones cuya medida no es fiable.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="in">
+    <h2>Por dentro es una red pequeña</h2>
+    <p class="lead">Tres capas de 256 neuronas y 134&nbsp;915 pesos. Cada cuadro es una neurona respondiendo a la marcha elegida en la primera diapositiva: más rojo, más activa.</p>
+    <div class="scroll"><div class="net" id="net"></div></div>
+    <div class="two gap">
+      <div>
+        <h3>Entran 9 valores, no 7</h3>
+        <p>δ es un ángulo: −180° y 180° son la misma marcha, aunque como números estén en extremos opuestos. Por eso la red recibe también sin δ y cos δ.</p>
+      </div>
+      <div>
+        <h3>Salen 3, en el marco de la serpiente</h3>
+        <p>Adelante es hacia la cabeza y el lado positivo es su izquierda. Medir por ciclo completo evita que el resultado dependa de en qué punto quedó la onda.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="in">
+    <h2>Aprendió a predecir marchas que no había visto</h2>
+    <div class="two">
+      <figure>
+        <h3>Dejó de mejorar en la época 95</h3>
+        <svg id="loss" class="chart" role="img" aria-label="Loss de entrenamiento y validación por época"></svg>
+        <figcaption>Loss de Huber en escala logarítmica. Después de la 95 sigue bajando en entrenamiento, pero ya no en validación: está memorizando. Guardamos esa época.</figcaption>
+        <details><summary>Ver como tabla</summary><div id="losst"></div></details>
+      </figure>
+      <figure>
+        <h3 id="parh"></h3>
+        <div class="btns" id="parb"></div>
+        <svg id="par" class="chart" role="img" aria-label="Predicción de la red contra MuJoCo"></svg>
+        <figcaption>500 de las 2035 marchas de validación, que la red nunca usó para ajustar sus pesos. Sobre la diagonal, la predicción es exacta.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band gold">
+  <div class="in">
+    <h2>Para ir a un sitio, la usamos al revés</h2>
+    <p class="lead">Los pesos se congelan y el gradiente cambia la entrada. Elige un destino: 16 marchas al azar bajan por el gradiente hasta que la red predice ese movimiento, sin salir de los límites del paper.</p>
+    <div class="two">
+      <svg id="inv" role="img" aria-label="Plano de destinos por ciclo. Toca para elegir un destino"></svg>
+      <div>
+        <div class="sliders one">
+          <label for="ix"><span>Adelante</span><output id="ixv"></output><input id="ix" type="range" min="-30" max="30" value="0"></label>
+          <label for="iy"><span>A la izquierda</span><output id="iyv"></output><input id="iy" type="range" min="-30" max="30" value="25"></label>
+          <label for="it"><span>Giro</span><output id="itv"></output><input id="it" type="range" min="-45" max="45" value="0"></label>
+        </div>
+        <div class="btns"><button id="run" type="button" class="main">Buscar la marcha</button><button id="use" type="button" disabled>Verla en la serpiente</button></div>
+        <div id="invr" aria-live="polite"></div>
+      </div>
+    </div>
+    <p class="small wide">El proyecto usa 64 inicios en vez de 16. Luego MuJoCo prueba los 8 mejores y elige, porque la búsqueda tiende a encontrar justo las marchas donde la red se equivoca a su favor.</p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="in">
+    <h2>Se equivoca 2.3 cm por ciclo, en promedio</h2>
+    <p class="lead">Pedimos 40 movimientos distintos, la red invertida propuso las marchas y MuJoCo las ejecutó con ruido. Cada línea une lo pedido con lo que pasó.</p>
+    <div class="two">
+      <figure>
+        <svg id="res" class="chart sq" role="img" aria-label="40 objetivos y el resultado real en MuJoCo"></svg>
+        <figcaption><i class="dot b"></i>pedido <i class="dot r"></i>resultado en MuJoCo</figcaption>
+      </figure>
+      <div>
+        <dl class="nums">
+          <div><dt>1.6 cm</dt><dd>error mediano. El peor caso falló por 17.4 cm</dd></div>
+          <div><dt>3.1°</dt><dd>error medio de giro por ciclo</dd></div>
+          <div><dt>5 veces</dt><dd>menos error que probando marchas al azar: 2.0 cm contra 10.6 cm, sin ruido y con las mismas 8 simulaciones por objetivo</dd></div>
+          <div><dt>28 de 40</dt><dd>marchas repetibles si se tolera 1 cm de desvío lateral</dd></div>
+          <div><dt>2 de 40</dt><dd>repetibles con la regla estricta del paper</dd></div>
+        </dl>
+        <p>La regla estricta es relativa al desvío medio. Cuando ese desvío es de milímetros, una variación igual de pequeña ya la incumple. Por eso reportamos las dos cifras.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band dark big">
+  <div class="in">
+    <h2>Todo esto es simulación. Falta el robot real.</h2>
+    <div class="two">
+      <div>
+    <h3>Lo que esto no demuestra</h3>
+    <ul>
+      <li>El modelo usa cajas de 75 g y no el CAD del robot Lola-OP.</li>
+      <li>La fricción es igual en todas las direcciones. Una serpiente con escamas o ruedas se movería distinto.</li>
+      <li>Con amplitudes grandes y ondas largas el resultado es caótico, y ahí la red falla más. El paper también encuentra que esas marchas no son repetibles.</li>
+      <li>El paper lista λ = π/3 en el texto, pero sus módulos por onda solo cuadran con 3/π. Usamos esa lectura.</li>
+    </ul>
+      </div>
+      <div>
+    <h3>Papers</h3>
+    <ul>
+      <li>K. Melo y L. Paez, <cite>Experimental Determination of Control Parameter Intervals for Repeatable Gaits in Modular Snake Robots</cite>. De aquí salen la ecuación, los límites y los índices RTx y RDd.</li>
+      <li>L. Paez y K. Melo, <cite>A Preliminary Review on Metrics for Modular Snake Robots Locomotion</cite>, IEEE CYBER 2014. De aquí salen las métricas de rapidez, rumbo y energía que se guardan con cada marcha. La red no las predice.</li>
+    </ul>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<nav id="nav" aria-label="Diapositivas">
+  <span>← → para moverse, F pantalla completa</span>
+  <button id="prev" type="button" aria-label="Diapositiva anterior">←</button>
+  <output id="count" aria-live="polite"></output>
+  <button id="next" type="button" aria-label="Diapositiva siguiente">→</button>
+</nav>
+<div id="tip" hidden></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

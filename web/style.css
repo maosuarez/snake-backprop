@@ -1,0 +1,126 @@
+/* Colores de serpiente coral: rojo = articulaciones impares, negro = pares, amarillo de fondo. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #282324);
+  --ink: light-dark(#1a1718, #f6f1ee);
+  --soft: light-dark(#5d5556, #b9afad);
+  --line: light-dark(#ded8d6, #3f393a);
+  --red: light-dark(#d7263d, #e8505f);
+  --blue: light-dark(#2a6fdb, #4a86e8);
+  --gold: #ffcf33;
+}
+* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Avenir Next", "Segoe UI", system-ui, sans-serif; overflow: hidden }
+#deck > section { display: none; position: fixed; inset: 0; overflow: hidden auto; padding: calc(24px * var(--zoom)) max(4vw, 16px) calc(58px * var(--zoom)); background: var(--bg); color: var(--ink) }
+#deck > section.on { display: flex }
+.in { width: 100%; max-width: 1180px; margin: auto; zoom: var(--zoom) }
+.big { font-size: 21px }
+.big h2 { font-size: 46px; margin-bottom: 28px } .big h3 { font-size: 25px; margin-bottom: 14px } .big pre { font-size: 19px }
+#nav { position: fixed; right: 0; bottom: 0; left: 0; zoom: var(--zoom); display: flex; gap: 8px; align-items: center; justify-content: flex-end; padding: 6px max(calc(4vw / var(--zoom)), 16px); background: var(--bg); color: var(--soft); font-size: 14px }
+#nav span { margin-right: auto }
+#nav button { min-height: 40px; min-width: 44px; padding: 4px 10px; border-color: transparent }
+#nav output { min-width: 3.4em; text-align: center }
+.hero, .gold { color-scheme: light; background: var(--gold); color: #1a1718; --ink: #1a1718; --soft: #4a3d12; --line: #c99a00; --red: #c4162e; --blue: #1d56b3; --bg: #ffcf33 }
+.dark { color-scheme: dark; background: #1a1718; color: #f6f1ee; --ink: #f6f1ee; --soft: #b9afad; --line: #443d3e; --red: #e8505f; --bg: #1a1718 }
+h1, h2, h3 { line-height: 1.08; margin: 0; text-wrap: balance; letter-spacing: -.02em; font-weight: 800 }
+h1 { font-size: 46px }
+h2 { font-size: 40px; max-width: none; margin-bottom: 18px }
+h3 { font-size: 21px; line-height: 1.2; letter-spacing: -.01em; margin-bottom: 8px }
+p { margin: 0 0 14px; max-width: 66ch }
+.lead { font-size: 18px; margin-bottom: 18px; max-width: 92ch }
+.wide { max-width: none }
+.small { font-size: 14px; color: var(--soft); margin: 12px 0 0 }
+.top, .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 60px }
+.top { align-items: end; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) }
+.top p { margin: 0 }
+.gap { margin-top: 22px }
+
+#stage { display: block; width: 100%; height: 196px; margin: 8px 0 }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between }
+.btns { display: flex; flex-wrap: wrap; gap: 8px }
+button { font: inherit; font-size: 16px; font-weight: 600; min-height: 44px; padding: 8px 16px; border: 2px solid var(--ink); border-radius: 6px; background: transparent; color: var(--ink); cursor: pointer }
+button[aria-pressed=true], button.main { background: var(--ink); color: var(--bg) }
+button:disabled { opacity: .45; cursor: default }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px }
+.out { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 20px; margin: 12px 0 }
+.out b { display: block; white-space: nowrap; font-size: 36px; line-height: 1.1; font-variant-numeric: tabular-nums }
+.out span { font-size: 14px; color: var(--soft); display: block }
+.sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 4px 28px }
+.sliders.one { grid-template-columns: minmax(0, 1fr); margin-bottom: 14px }
+.one label { grid-template-columns: 8em minmax(0, 1fr) 4em; align-items: center }
+.one input { grid-column: auto !important; grid-row: 1; grid-column-start: 2 !important }
+.one output { text-align: right }
+label { display: grid; grid-template-columns: minmax(0, 1fr) auto; font-size: 15px; align-items: baseline; column-gap: 8px }
+label span { font-weight: 600 }
+output { font-variant-numeric: tabular-nums }
+input[type=range] { grid-column: 1 / -1; width: 100%; height: 34px; margin: 0; accent-color: var(--ink); cursor: pointer }
+
+pre { font: 16px/1.9 ui-monospace, Consolas, monospace; overflow-x: auto; margin: 0; padding: 14px 18px; border: 1px solid var(--line); border-radius: 6px }
+pre sub { line-height: 0 }
+.odd { color: var(--red) }
+.scroll { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.4 }
+td, thead th { text-align: left; vertical-align: top; padding: 8px 24px 8px 0; border-top: 1px solid var(--line) }
+thead th { border: 0; color: var(--soft); font-size: 14px; font-weight: 600 }
+.stack td:nth-last-child(3) { font-weight: 700; width: 25% }
+.stack td:last-child { width: 33%; padding-right: 0 }
+.stack th.g { text-align: left; vertical-align: top; width: 14%; padding: 7px 20px 7px 0; border-top: 1px solid var(--line); color: var(--gold); font-size: 16px }
+
+figure { margin: 0 }
+figcaption { font-size: 14px; color: var(--soft); margin-top: 8px }
+svg { display: block; width: 100%; overflow: visible; font-size: 13px }
+svg text { fill: var(--soft) }
+.chart { height: 330px }
+.sq, #inv { height: auto; aspect-ratio: 1; max-height: 440px }
+#inv { cursor: crosshair; touch-action: manipulation }
+#tri { height: 250px; margin: 14px 0 }
+#parb { margin-bottom: 8px }
+details { margin-top: 10px; font-size: 15px }
+summary { cursor: pointer; padding: 8px 0 }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 5px 0 10px }
+.dot.r { background: var(--red) } .dot.b { background: var(--blue); margin-left: 0 }
+
+.row { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) 4em; gap: 10px; align-items: center; font-size: 15px; padding: 5px 0 }
+.row i { display: block; height: 16px; border-radius: 0 4px 4px 0; background: var(--soft); min-width: 2px }
+.row.paper i { background: var(--red) } .row.kept i { background: var(--gold) }
+.row.kept { font-weight: 700 }
+.row span:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums }
+.nums { margin: 0 0 18px; display: grid; gap: 4px }
+.nums div { display: grid; grid-template-columns: 6.4em minmax(0, 1fr); gap: 16px; align-items: baseline; border-top: 1px solid var(--line); padding: 9px 0 }
+.nums dt { font-size: 25px; font-weight: 800; grid-column: 1; width: 6em }
+.nums dd { margin: 0 }
+.nums div { grid-template-columns: 150px minmax(0, 1fr) }
+li { max-width: 72ch; margin-bottom: 8px }
+ul { padding-left: 1.2em; margin: 0 }
+
+.net { display: grid; grid-template-columns: 112px repeat(3, minmax(130px, 1fr)) 170px; gap: 22px; align-items: center; min-width: 760px; padding: 4px 0 }
+.net canvas { width: 100%; aspect-ratio: 1; image-rendering: pixelated; display: block; border: 1px solid var(--line) }
+.net small { font-size: 14px; color: var(--soft); display: block; margin-top: 6px }
+.net .v { display: flex; justify-content: space-between; gap: 6px; font-size: 14px; font-variant-numeric: tabular-nums; padding: 3px 0; border-bottom: 1px solid var(--line) }
+.net .o span { white-space: nowrap }
+.net .o { font-size: 16px; font-weight: 700; padding: 9px 0 }
+#invr { margin-top: 12px }
+#invr table { font-size: 15px } #invr td { padding: 2px 0; width: auto; border-color: var(--line) } #invr td:last-child { text-align: right; font-variant-numeric: tabular-nums }
+#tip { position: fixed; pointer-events: none; background: #1a1718; color: #fff; border: 1px solid #5d5556; font-size: 14px; line-height: 1.4; padding: 6px 10px; border-radius: 5px; white-space: pre-line; z-index: 9 }
+
+@media (max-width: 760px) {
+  .big { font-size: 17px } .big pre { font-size: 13px }
+  h1 { font-size: 32px } h2, .big h2 { font-size: 28px } .out b { font-size: 21px }
+  .in { margin: 0 auto }
+  #nav span { display: none } #nav { justify-content: center }
+  .top, .two { grid-template-columns: minmax(0, 1fr) }
+  .stack thead { display: none }
+  .stack tr { display: block; padding: 10px 0; border-top: 1px solid var(--line) }
+  .stack th.g { display: block; width: auto; border: 0; font-size: 18px }
+  .stack td:nth-last-child(n) { display: block; width: auto; border: 0; padding: 3px 0 }
+  .stack td:nth-last-child(2) { color: var(--soft) }
+  .stack td:last-child::before { content: attr(data-l) ": "; font-weight: 700 }
+  .row { grid-template-columns: 8.5em minmax(0, 1fr) 3.6em }
+  .nums div { grid-template-columns: 112px minmax(0, 1fr) } .nums dt { width: auto; font-size: 21px }
+  pre { font-size: 13px; padding: 10px }
+}
+@media print {
+  body { overflow: visible }
+  #deck > section { display: flex; position: static; break-after: page }
+  #nav { display: none }
+}
